@@ -1,0 +1,14 @@
+[Unit]
+Description=Noctorium TV OS settings and installing
+After=dbus.service
+
+[Service]
+ExecStart=/opt/noctorium-tv/current/bin/noctorium-tv-system
+RuntimeDirectory=noctorium-tv
+RuntimeDirectoryPreserve=restart
+Restart=on-failure
+# What the installer mounts is seen by nobody else and goes away with the service.
+PrivateMounts=yes
+
+[Install]
+WantedBy=multi-user.target

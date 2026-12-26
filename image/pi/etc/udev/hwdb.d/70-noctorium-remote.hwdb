@@ -1,0 +1,8 @@
+# OK, Back and the play buttons of a TV remote, as the keys a web page understands. The arrows already are.
+evdev:name:vc4-hdmi*:*
+ KEYBOARD_KEY_00=enter
+ KEYBOARD_KEY_0d=esc
+ KEYBOARD_KEY_44=playpause
+ KEYBOARD_KEY_46=playpause
+ KEYBOARD_KEY_4b=nextsong
+ KEYBOARD_KEY_4c=previoussong

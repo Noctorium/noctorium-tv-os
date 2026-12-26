@@ -1,0 +1,7 @@
+[Unit]
+Description=The TV's own remote, over HDMI
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/cec-ctl --device /dev/%I --playback --osd-name Noctorium

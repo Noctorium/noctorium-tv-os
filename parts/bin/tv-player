@@ -1,0 +1,14 @@
+#!/bin/sh
+# Noctorium itself, with the sound on this machine. The page's address, with its key, goes to a file for tv-screen.
+cd "$RUNTIME_DIRECTORY" || exit 1
+umask 077
+# It stops when its input closes, so it gets one that never ends.
+mkfifo input
+exec <>input
+/opt/noctorium/current/bin/noctorium web --shell --computer --port 7300 | while read -r word address; do
+    if [ "$word" = NOCTORIUM_READY ]; then
+        echo "$address" > address.new && mv address.new address
+    else
+        echo "$word $address"
+    fi
+done

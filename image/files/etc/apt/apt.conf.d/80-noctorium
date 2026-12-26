@@ -1,0 +1,5 @@
+// A connection that hangs is given up on and tried again: nobody is there to notice.
+Acquire::http::Timeout "20";
+Acquire::Retries "5";
+Acquire::http::Pipeline-Depth "0";
+APT::Install-Recommends "false";

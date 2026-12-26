@@ -1,0 +1,6 @@
+PRETTY_NAME="Noctorium TV OS"
+NAME="Noctorium TV OS"
+ID=noctorium-tv
+ID_LIKE=debian
+VERSION_CODENAME=trixie
+HOME_URL="https://noctorium.xyz/docs/tv-os"

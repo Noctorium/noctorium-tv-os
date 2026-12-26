@@ -1,0 +1,10 @@
+#!/bin/sh
+# Once a day: Debian's own fixes, then new versions of Noctorium and of this system.
+export DEBIAN_FRONTEND=noninteractive
+# Finishes what a power cut may have stopped.
+dpkg --force-confold --configure -a
+apt-get -q update &&
+    apt-get -qy -o Dpkg::Options::=--force-confold --with-new-pkgs upgrade &&
+    apt-get -qy autoremove --purge
+apt-get clean
+curl -s -X POST -H "X-Noctorium-Key: $(cat /run/noctorium-tv/key)" http://127.0.0.1:7301/update

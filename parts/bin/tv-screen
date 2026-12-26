@@ -1,0 +1,17 @@
+#!/bin/sh
+# The TV page on the whole screen. "wait" returns once there is something to show, so the logo stays until then.
+page=/run/noctorium-tv-player/address
+key=/run/noctorium-tv/key
+if [ "$1" = wait ]; then
+    until [ -s $page ] && [ -s $key ]; do sleep 0.2; done
+    exit
+fi
+size=$(cat /etc/noctorium-tv/screen 2>/dev/null)
+case $size in
+    [0-9]*x[0-9]*) export COG_PLATFORM_DRM_VIDEO_MODE="$size" ;;
+    # A 4K screen gets a picture of this size unless another is chosen: small computers cannot draw more smoothly.
+    *) export COG_PLATFORM_DRM_MODE_MAX=1920x1080@60 ;;
+esac
+address=$(cat $page)
+# "gles" draws on every graphics card tried; the default shows nothing on some, VMware's for one.
+exec cog --platform=drm --platform-params=renderer=gles --webprocess-failure=exit "${address%%/\?*}/tv.html?${address#*\?}#system=$(cat $key)"

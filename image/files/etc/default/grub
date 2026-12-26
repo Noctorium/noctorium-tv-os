@@ -1,0 +1,5 @@
+GRUB_DISTRIBUTOR="Noctorium TV OS"
+GRUB_TIMEOUT=0
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 noresume vt.global_cursor_default=0"
+GRUB_DISABLE_OS_PROBER=true

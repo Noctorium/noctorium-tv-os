@@ -1,0 +1,18 @@
+[package]
+name = "noctorium-tv-system"
+version = "0.1.0"
+edition = "2021"
+# Debian 13's own Rust.
+rust-version = "1.85"
+description = "Wi-Fi, sound, updates and installing for Noctorium TV OS"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+serde_json = "1"
+tiny_http = { version = "0.12", default-features = false }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

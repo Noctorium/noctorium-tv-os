@@ -1,0 +1,6 @@
+# What packs the system into the file to download.
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    squashfs-tools xorriso mtools dosfstools e2fsprogs fdisk xz-utils \
+ && if [ "$(dpkg --print-architecture)" = amd64 ]; then \
+    apt-get install -y --no-install-recommends grub-pc-bin grub-efi-amd64-signed grub-common shim-signed; fi

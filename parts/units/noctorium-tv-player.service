@@ -1,0 +1,23 @@
+[Unit]
+Description=Noctorium
+Wants=network-online.target user@1000.service
+After=user@1000.service noctorium-tv-system.service
+StartLimitIntervalSec=0
+
+[Service]
+User=noctorium
+SupplementaryGroups=audio
+RuntimeDirectory=noctorium-tv-player
+RuntimeDirectoryMode=0700
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+EnvironmentFile=-/etc/locale.conf
+# Small and steady rather than fast: it has one page to serve.
+Environment="JAVA_TOOL_OPTIONS=-Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+ExecStart=/opt/noctorium-tv/current/bin/tv-player
+# A new start has a new key, so the page is opened again.
+ExecStopPost=-+/usr/bin/systemctl --no-block try-restart noctorium-tv-screen.service
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

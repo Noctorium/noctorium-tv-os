@@ -1,0 +1,1 @@
+root=LABEL=noctorium-tv rootfstype=ext4 rootwait fsck.repair=yes quiet splash loglevel=3 logo.nologo vt.global_cursor_default=0 plymouth.ignore-serial-consoles

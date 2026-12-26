@@ -1,0 +1,12 @@
+# Noctorium TV OS, for a Raspberry Pi 4 or 5.
+arm_64bit=1
+auto_initramfs=1
+disable_splash=1
+disable_overscan=1
+disable_fw_kms_setup=1
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+dtparam=audio=on
+dtparam=krnbt=on
+camera_auto_detect=0
+display_auto_detect=1

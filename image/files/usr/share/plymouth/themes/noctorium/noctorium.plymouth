@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Noctorium
+Description=The Noctorium logo
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/noctorium
+ScriptFile=/usr/share/plymouth/themes/noctorium/noctorium.script

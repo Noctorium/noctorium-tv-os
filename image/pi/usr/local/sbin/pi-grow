@@ -1,0 +1,9 @@
+#!/bin/sh
+# At the first start: the second partition, and the files in it, get the rest of the card.
+set -e
+part=$(findmnt -nro SOURCE /)
+disk=/dev/$(lsblk -nro PKNAME "$part")
+echo ', +' | sfdisk --no-reread --force -N 2 "$disk" || true
+partx -u --nr 2 "$disk"
+resize2fs "$part"
+touch /var/lib/noctorium-pi-grown

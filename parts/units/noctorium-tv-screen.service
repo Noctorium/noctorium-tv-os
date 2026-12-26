@@ -1,0 +1,19 @@
+[Unit]
+Description=Noctorium TV on the screen
+After=noctorium-tv-player.service
+StartLimitIntervalSec=0
+
+[Service]
+User=noctorium
+SupplementaryGroups=video render input
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+EnvironmentFile=-/etc/locale.conf
+TimeoutStartSec=infinity
+ExecStartPre=/opt/noctorium-tv/current/bin/tv-screen wait
+ExecStartPre=-+/usr/bin/plymouth quit --retain-splash
+ExecStart=/opt/noctorium-tv/current/bin/tv-screen
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

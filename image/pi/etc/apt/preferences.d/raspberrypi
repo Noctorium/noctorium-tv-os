@@ -1,0 +1,8 @@
+# Only the kernel and firmware come from Raspberry Pi.
+Package: *
+Pin: origin archive.raspberrypi.com
+Pin-Priority: 1
+
+Package: linux-image-* linux-base* linux-kbuild* raspi-firmware firmware-brcm80211 bluez-firmware
+Pin: origin archive.raspberrypi.com
+Pin-Priority: 1001

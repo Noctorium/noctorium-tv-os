@@ -1,0 +1,7 @@
+[Unit]
+Description=Start the new version of Noctorium once nothing plays
+
+[Service]
+Type=oneshot
+TimeoutStartSec=infinity
+ExecStart=/opt/noctorium-tv/current/bin/tv-apply

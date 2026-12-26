@@ -1,0 +1,1 @@
+SUBSYSTEM=="cec", TAG+="systemd", ENV{SYSTEMD_WANTS}+="noctorium-pi-remote@%k.service"

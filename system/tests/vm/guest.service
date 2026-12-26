@@ -1,0 +1,12 @@
+[Unit]
+Description=VM test
+After=multi-user.target NetworkManager.service noctorium-tv-system.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/test/guest.sh
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=graphical.target

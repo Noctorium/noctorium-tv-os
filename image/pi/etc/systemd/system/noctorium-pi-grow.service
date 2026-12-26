@@ -1,0 +1,12 @@
+[Unit]
+Description=Use the whole card
+ConditionPathExists=!/var/lib/noctorium-pi-grown
+After=local-fs.target
+Before=noctorium-tv-player.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pi-grow
+
+[Install]
+WantedBy=multi-user.target
