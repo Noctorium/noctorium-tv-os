@@ -3,4 +3,4 @@ URIs: https://archive.raspberrypi.com/debian
 Suites: trixie
 Components: main
 Architectures: arm64
-Signed-By: /usr/share/keyrings/raspberrypi.asc
+Signed-By: /usr/share/keyrings/raspberrypi.pgp

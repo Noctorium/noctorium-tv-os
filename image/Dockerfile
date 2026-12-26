@@ -27,8 +27,8 @@ RUN --mount=type=cache,target=/var/cache/apt/archives echo 'grub-efi-amd64-signe
 # Raspberry Pi's own kernel and firmware, because Debian's does not know all of a Raspberry Pi 5. The rest is Debian's.
 FROM base AS pi
 COPY pi /
-RUN --mount=type=cache,target=/var/cache/apt/archives curl -fsSL -o /usr/share/keyrings/raspberrypi.asc https://archive.raspberrypi.com/debian/raspberrypi.gpg.key \
- && mkdir -p /boot/firmware && apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt/archives mkdir -p /boot/firmware \
+ && apt-get update && apt-get install -y --no-install-recommends \
     raspi-firmware linux-image-rpi-v8 linux-image-rpi-2712 firmware-brcm80211 bluez-firmware v4l-utils
 
 FROM ${HARDWARE}

@@ -40,9 +40,10 @@ one() {
     start -cdrom "$iso"
     up || { shot stick; fail "did not start from the stick"; return 1; }
     shot stick
-    ask "ss -Hlntu | grep -v -e '127.0.0.1:' -e '\[::1\]:' -e '%lo'" > "$work/open"
-    echo "$kind: listening beyond this machine: $(tr '\n' ';' < "$work/open")"
-    grep -q tcp "$work/open" && { fail "a TCP port is open"; return 1; }
+    # Every TCP port that waits for somebody, as the kernel writes it; 0100007F is this machine only.
+    ask "awk '\$4 == \"0A\" { print \$2 }' /proc/net/tcp /proc/net/tcp6" > "$work/open"
+    grep -q ':1C85' "$work/open" || { fail "could not look at the ports"; return 1; }
+    grep -vE '^(0100007F|0000000000000000FFFF00000100007F|00000000000000000000000001000000):|^\s*$' "$work/open" && { fail "a TCP port is open"; return 1; }
     local print; print=$(ask "$api/disks" | sed -n 's/.*"fingerprint":"\([0-9a-f]*\)".*/\1/p')
     ask "$api/install -d '{\"disk\":\"/dev/vda\",\"fingerprint\":\"$print\",\"language\":\"ru\",\"timezone\":\"Europe/Moscow\"}'"
     for _ in $(seq 150); do state=$(ask "$api/install"); [[ $state == *working* ]] || break; sleep 3; done
