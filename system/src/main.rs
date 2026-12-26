@@ -3,6 +3,7 @@
 mod cmd;
 mod install;
 mod network;
+mod player;
 mod sound;
 mod system;
 mod update;
@@ -28,6 +29,7 @@ fn main() {
 fn serve() -> Res<()> {
     let server = Server::http("127.0.0.1:7301").map_err(|e| Fail(500, format!("Port 7301: {e}")))?;
     let key = Arc::new(new_key()?);
+    std::thread::spawn(player::watch);
     for request in server.incoming_requests() {
         let key = key.clone();
         std::thread::spawn(move || answer(request, &key));
