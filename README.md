@@ -1,6 +1,6 @@
 # Noctorium TV OS
 
-A small system, based on Debian 13, that turns a PC into a [Noctorium](https://noctorium.xyz) TV. How to use it: [noctorium.xyz/docs/tv-os](https://noctorium.xyz/docs/tv-os).
+A small system, based on Debian 13, that turns a PC or a Raspberry Pi 4 or 5 into a [Noctorium](https://noctorium.xyz) TV. How to use it: [noctorium.xyz/docs/tv-os](https://noctorium.xyz/docs/tv-os).
 
 ## What is in it
 
@@ -8,7 +8,7 @@ A small system, based on Debian 13, that turns a PC into a [Noctorium](https://n
 |---|---|
 | `system/` | `noctorium-tv-system`, a small Rust service for what a page cannot do: Wi-Fi, Bluetooth, sound output, screen size, updates, and installing from the USB stick. On 127.0.0.1:7301, and only for the page's key. |
 | `parts/` | The services and scripts that run Noctorium and put its TV page on the screen. An update replaces these and the helper together. |
-| `image/` | The system itself: `Dockerfile` makes it, `pc.sh` packs it into a file for a USB stick, and `test.sh` starts and installs it in QEMU. |
+| `image/` | The system itself: `Dockerfile` makes it, `pc.sh` packs it into a file for a USB stick and `pi.sh` into one for a memory card. `test.sh` and `test-pi.sh` start them in QEMU. |
 
 What happens at start: `noctorium-tv-player` runs `noctorium web --shell --computer` on 127.0.0.1:7300, which plays the sound with mpv. `noctorium-tv-screen` then shows its `tv.html` with cog (WebKit), straight on the screen, without a desktop. The TV page is in [noctorium-web-player](https://github.com/Noctorium/noctorium-web-player).
 
@@ -17,10 +17,10 @@ What happens at start: `noctorium-tv-player` runs `noctorium web --shell --compu
 With Docker, on Linux:
 
 ```
-./build.sh $(cat VERSION) 0.80.0
+./build.sh $(cat VERSION) 0.80.0 pc
 ```
 
-The files end up in `out/`. The second number is the Noctorium that comes with it.
+The files end up in `out/`. The second number is the Noctorium that comes with it. `pi` instead of `pc` makes the one for a Raspberry Pi, on a 64-bit ARM machine.
 
 ## Releasing
 
