@@ -24,11 +24,12 @@ grep -aq 'TEST SHELL' boot.log || { echo "FAIL: it did not start"; kill $qemu; e
 ask() { python3 /ask.py serial "$1" 60; }
 failed=1
 for _ in $(seq 20); do
-    state=$(ask 'systemctl is-active noctorium-tv-system noctorium-tv-player | tr "\n" " "; ls /run/noctorium-tv-player/address')
-    if [[ $state == *'active active'* && $state == *address* ]]; then failed=0; break; fi
+    # The page itself, and the helper, which answers 401 to somebody without its key.
+    state=$(ask 'for at in 7300/tv.html 7301/status; do curl -s -o /dev/null -w "%{http_code} " http://127.0.0.1:$at; done')
+    if [ "$state" = '200 401 ' ]; then failed=0; break; fi
     sleep 10
 done
-echo "services: $state"
+echo "page and helper: $state"
 ask 'df -h / | tail -1; uname -r; systemctl --failed --no-legend --no-pager; free -m | head -2'
 size=$(ask 'df -m --output=size / | tail -1' | tr -dc 0-9)
 [ "${size:-0}" -gt 6000 ] || { echo "FAIL: the card did not grow (${size:-?} MB)"; failed=1; }

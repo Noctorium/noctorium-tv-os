@@ -11,6 +11,6 @@ How to make the USB stick or memory card: https://noctorium.xyz/docs/tv-os
 
 `noctorium-tv-os-*-pc.iso` is for a PC, and `noctorium-tv-os-*-pi.img.xz` for a Raspberry Pi. The `.tar.gz` is what installed systems update themselves from.
 
-**This is a beta.** We tested it in virtual machines, not on many real PCs. Real Bluetooth and switching to HDMI sound have not been tried yet. **The Raspberry Pi one has never run on a real Raspberry Pi**, only on an emulated one without a screen. Do not install it on a PC with files you have not backed up.
+**This is a beta.** It has only run in virtual machines so far, not on a real PC. Real Bluetooth and switching to HDMI sound have not been tried yet. **The Raspberry Pi one has never run on a real Raspberry Pi**, only on an emulated one without a screen. Do not install it on a PC with files you have not backed up.
 
 Based on Debian 13. Noctorium is not part of the Debian project.
