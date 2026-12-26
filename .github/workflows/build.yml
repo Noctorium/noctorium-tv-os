@@ -46,7 +46,7 @@ jobs:
           mkdir -p shots && image/test.sh work/test.iso shots
       - name: Start it on an emulated Raspberry Pi 4
         if: matrix.hardware == 'pi'
-        run: docker run --rm -v "$PWD/work:/in:ro" -v "$PWD/image/test-pi.sh:/test.sh:ro" debian:trixie-slim bash /test.sh
+        run: docker run --rm -v "$PWD/work:/in:ro" -v "$PWD/image/test-pi.sh:/test.sh:ro" -v "$PWD/image/ask.py:/ask.py:ro" debian:trixie-slim bash /test.sh
       - uses: actions/upload-artifact@v4
         if: always() && matrix.hardware == 'pc'
         with: { name: screens, path: shots, if-no-files-found: ignore }

@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/var/cache/apt/archives rm /etc/apt/apt.conf.d/doc
     ca-certificates curl locales tzdata zstd \
     network-manager wpasupplicant wireless-regdb bluez \
     pipewire pipewire-bin pipewire-alsa pipewire-pulse wireplumber libspa-0.2-bluetooth rtkit alsa-ucm-conf \
-    mpv cog libgl1-mesa-dri libegl1 libgles2 fonts-noto-core fonts-droid-fallback fonts-noto-color-emoji \
+    mpv cog cage seatd libgl1-mesa-dri libegl1 libgles2 fonts-noto-core fonts-droid-fallback fonts-noto-color-emoji \
     plymouth initramfs-tools fdisk e2fsprogs dosfstools
 
 FROM base AS pc

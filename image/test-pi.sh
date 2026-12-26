@@ -1,9 +1,9 @@
 #!/bin/bash
 # Starts a test build (TEST=1) on a Raspberry Pi 4 that QEMU pretends to be. That one has no graphics, USB or network,
 # so this shows that the card starts, grows, and runs Noctorium and the helper, and nothing about the screen.
-#   docker run --rm -v <folder with test.img.xz>:/in:ro -v ./test-pi.sh:/test.sh:ro debian:trixie-slim bash /test.sh
+#   docker run --rm -v <folder with test.img.xz>:/in:ro -v ./test-pi.sh:/test.sh:ro -v ./ask.py:/ask.py:ro debian:trixie-slim bash /test.sh
 set -uo pipefail
-apt-get update -q > /dev/null && apt-get install -yq --no-install-recommends qemu-system-arm mtools xz-utils socat > /dev/null 2>&1
+apt-get update -q > /dev/null && apt-get install -yq --no-install-recommends qemu-system-arm mtools xz-utils socat python3-minimal > /dev/null 2>&1
 mkdir -p /work && cd /work
 xz -dc /in/test.img.xz > card.img
 truncate -s 8G card.img
@@ -18,7 +18,7 @@ socat -u unix:serial - > boot.log & log=$!
 for _ in $(seq 200); do grep -aq 'TEST SHELL' boot.log && break; sleep 5; done
 kill $log
 tr -d '\r' < boot.log | tail -n 25
-ask() { printf '%s; echo "DONE"\n' "$1" | timeout 90 socat -t 90 - unix:serial 2>/dev/null | sed '/^DONE/q' | grep -av '^DONE'; }
+ask() { python3 /ask.py serial "$1" 90; }
 failed=1
 for _ in $(seq 60); do
     state=$(ask 'systemctl is-active noctorium-tv-system noctorium-tv-player | tr "\n" " "; ls /run/noctorium-tv-player/address')

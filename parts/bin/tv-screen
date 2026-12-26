@@ -13,5 +13,18 @@ case $size in
     *) export COG_PLATFORM_DRM_MODE_MAX=1920x1080@60 ;;
 esac
 address=$(cat $page)
-# "gles" draws on every graphics card tried; the default shows nothing on some, VMware's for one.
-exec cog --platform=drm --platform-params=renderer=gles --webprocess-failure=exit "${address%%/\?*}/tv.html?${address#*\?}#system=$(cat $key)"
+address="${address%%/\?*}/tv.html?${address#*\?}#system=$(cat $key)"
+plain=$XDG_RUNTIME_DIR/noctorium-plain-screen
+if [ ! -e "$plain" ]; then
+    started=$(date +%s)
+    # "gles" draws on every card with 3D tried; the default shows nothing on some, VMware's for one.
+    cog --platform=drm --platform-params=renderer=gles --webprocess-failure=exit "$address"
+    code=$?
+    [ $code != 0 ] && [ $(($(date +%s) - started)) -lt 30 ] || exit $code
+    # Without 3D it crashes at the first picture. Until the next start, the way that needs none.
+    echo "No picture straight on the screen, so through cage from now on"
+    touch "$plain"
+fi
+# shortcut: always the screen's own size here, until somebody with such a card asks for another
+export WLR_RENDERER=pixman LIBSEAT_BACKEND=seatd
+exec cage -d -- cog --platform=wl --webprocess-failure=exit "$address"

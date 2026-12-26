@@ -10,7 +10,7 @@ A small system, based on Debian 13, that turns a PC or a Raspberry Pi 4 or 5 int
 | `parts/` | The services and scripts that run Noctorium and put its TV page on the screen. An update replaces these and the helper together. |
 | `image/` | The system itself: `Dockerfile` makes it, `pc.sh` packs it into a file for a USB stick and `pi.sh` into one for a memory card. `test.sh` and `test-pi.sh` start them in QEMU. |
 
-What happens at start: `noctorium-tv-player` runs `noctorium web --shell --computer` on 127.0.0.1:7300, which plays the sound with mpv. `noctorium-tv-screen` then shows its `tv.html` with cog (WebKit), straight on the screen, without a desktop. The TV page is in [noctorium-web-player](https://github.com/Noctorium/noctorium-web-player).
+What happens at start: `noctorium-tv-player` runs `noctorium web --shell --computer` on 127.0.0.1:7300, which plays the sound with mpv. `noctorium-tv-screen` then shows its `tv.html` with cog (WebKit), straight on the screen, without a desktop. Where the graphics card has no 3D, that crashes, and cog runs in `cage` instead. The TV page is in [noctorium-web-player](https://github.com/Noctorium/noctorium-web-player).
 
 ## Building
 

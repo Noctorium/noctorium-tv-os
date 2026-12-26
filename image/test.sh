@@ -3,7 +3,7 @@
 # stick, install itself on an empty disk, and come up again from there. Pictures of the screen go to $2.
 #   ./test.sh <file.iso> <folder for pictures>      needs qemu-system-x86, ovmf, socat, and /dev/kvm to be quick
 set -uo pipefail
-iso=$(realpath "$1") shots=$(realpath "$2")
+here=$(dirname "$(realpath "$0")") iso=$(realpath "$1") shots=$(realpath "$2")
 [ -w /dev/kvm ] && fast="-enable-kvm -cpu host"
 
 one() {
@@ -23,7 +23,7 @@ one() {
             -drive "file=$work/disk.img,format=raw,if=virtio" "$@" &
         qemu=$!
     }
-    ask() { printf '%s; echo "DONE"\n' "$1" | timeout "${2:-20}" socat -t "${2:-20}" - "unix:$work/serial" 2>/dev/null | sed '/^DONE/q' | grep -v '^DONE'; }
+    ask() { python3 "$here/ask.py" "$work/serial" "$1" "${2:-20}"; }
     api='curl -s -m 60 -H "X-Noctorium-Key: $(cat /run/noctorium-tv/key)" http://127.0.0.1:7301'
     shot() { echo "screendump $work/s.ppm" | socat - "unix:$work/monitor" > /dev/null; sleep 2; convert "$work/s.ppm" "$shots/$kind-$1.png"; }
     up() {
