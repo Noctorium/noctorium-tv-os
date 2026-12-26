@@ -3,7 +3,7 @@
 unit=$1/etc/systemd/system/test-shell.service
 cat > "$unit" <<'E'
 [Service]
-ExecStart=/bin/bash -c 'tty=/dev/ttyS0; grep -q ttyAMA0 /proc/cmdline && tty=/dev/ttyAMA0; stty -F $tty raw -echo 115200; echo TEST SHELL > $tty; exec bash < $tty > $tty 2>&1'
+ExecStart=/bin/bash -c 'tty=/dev/ttyS0; grep -q ttyAMA1 /proc/cmdline && tty=/dev/ttyAMA1; stty -F $tty raw -echo 115200; echo TEST SHELL > $tty; exec bash < $tty > $tty 2>&1'
 Restart=always
 KillSignal=SIGKILL
 E

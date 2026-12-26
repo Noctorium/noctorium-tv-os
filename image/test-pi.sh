@@ -3,24 +3,27 @@
 # so this shows that the card starts, grows, and runs Noctorium and the helper, and nothing about the screen.
 #   docker run --rm -v <folder with test.img.xz>:/in:ro -v ./test-pi.sh:/test.sh:ro -v ./ask.py:/ask.py:ro debian:trixie-slim bash /test.sh
 set -uo pipefail
-apt-get update -q > /dev/null && apt-get install -yq --no-install-recommends qemu-system-arm mtools xz-utils socat python3-minimal > /dev/null 2>&1
+apt-get update -q > /dev/null && apt-get install -yq --no-install-recommends qemu-system-arm mtools xz-utils socat python3-minimal device-tree-compiler > /dev/null 2>&1
 mkdir -p /work && cd /work
 xz -dc /in/test.img.xz > card.img
 truncate -s 8G card.img
 for file in kernel8.img initramfs8 bcm2711-rpi-4-b.dtb cmdline.txt; do mcopy -i card.img@@4M "::$file" .; done
+# Else Bluetooth has the serial port.
+fdtput -t s bcm2711-rpi-4-b.dtb /soc/serial@7e201000/bluetooth status disabled
 qemu-system-aarch64 -M raspi4b -kernel kernel8.img -initrd initramfs8 -dtb bcm2711-rpi-4-b.dtb \
-    -append "$(sed 's/quiet splash loglevel=3//' cmdline.txt) console=ttyAMA0,115200" \
+    -append "$(sed 's/quiet splash loglevel=3//' cmdline.txt) console=ttyAMA1,115200" \
     -drive file=card.img,format=raw,if=sd -display none -monitor none \
     -serial unix:serial,server=on,wait=off &
 qemu=$!
 sleep 5
 socat -u unix:serial - > boot.log & log=$!
-for _ in $(seq 200); do grep -aq 'TEST SHELL' boot.log && break; sleep 5; done
+for _ in $(seq 120); do grep -aq 'TEST SHELL' boot.log && break; sleep 5; done
 kill $log
 tr -d '\r' < boot.log | tail -n 25
-ask() { python3 /ask.py serial "$1" 90; }
+grep -aq 'TEST SHELL' boot.log || { echo "FAIL: it did not start"; kill $qemu; exit 1; }
+ask() { python3 /ask.py serial "$1" 60; }
 failed=1
-for _ in $(seq 60); do
+for _ in $(seq 20); do
     state=$(ask 'systemctl is-active noctorium-tv-system noctorium-tv-player | tr "\n" " "; ls /run/noctorium-tv-player/address')
     if [[ $state == *'active active'* && $state == *address* ]]; then failed=0; break; fi
     sleep 10
