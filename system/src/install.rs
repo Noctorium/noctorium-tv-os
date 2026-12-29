@@ -61,7 +61,7 @@ fn stick() -> Vec<String> {
 }
 
 fn block_devices() -> Res<Value> {
-    let columns = "PATH,TYPE,SIZE,RO,VENDOR,MODEL,SERIAL,WWN,DISK-SEQ,PTUUID,PARTUUID,PARTTYPENAME,UUID,FSTYPE,LABEL,MOUNTPOINTS";
+    let columns = "PATH,TYPE,TRAN,SIZE,RO,VENDOR,MODEL,SERIAL,WWN,DISK-SEQ,PTUUID,PARTUUID,PARTTYPENAME,UUID,FSTYPE,LABEL,MOUNTPOINTS";
     let text = run(&["lsblk", "-J", "-b", "-o", columns], 20)?;
     serde_json::from_str(&text).or_else(|_| broke("The disks could not be read."))
 }
@@ -128,6 +128,20 @@ fn name(disk: &Value) -> String {
     }
 }
 
+/// What kind of disk it is, for the page's own word: "usb", "card" (an SD card) or "inside".
+fn kind(disk: &Value) -> &'static str {
+    let path = disk["path"].as_str().unwrap_or("");
+    let card = path.strip_prefix("/dev/").filter(|name| name.starts_with("mmcblk")).is_some_and(|name| {
+        // Storage soldered onto the board has the same name, and says MMC.
+        fs::read_to_string(format!("/sys/block/{name}/device/type")).is_ok_and(|kind| kind.trim() == "SD")
+    });
+    match disk["tran"].as_str() {
+        _ if card => "card",
+        Some("usb") => "usb",
+        _ => "inside",
+    }
+}
+
 pub fn disks() -> Res<Value> {
     only_live()?;
     let (tree, stick) = (block_devices()?, stick());
@@ -137,7 +151,7 @@ pub fn disks() -> Res<Value> {
     let list: Vec<Value> = whole_disks(&tree)
         .filter(|disk| disk["ro"] != true && !stick.iter().any(|s| disk["path"] == s.as_str()))
         .map(|disk| {
-            json!({ "path": disk["path"], "name": name(disk), "size": disk["size"],
+            json!({ "path": disk["path"], "kind": kind(disk), "name": name(disk), "size": disk["size"],
                     "contents": contents(disk), "fingerprint": fingerprint(disk) })
         })
         .collect();
@@ -213,9 +227,14 @@ pub fn start(disk: &str, wanted: &str, language: &str, timezone: &str) -> Res<Va
         }
         *progress = Progress { state: "working", step: "disk", percent: 0, error: None };
     }
-    let checked = check_stick_is_complete().and_then(|_| check(&block_devices()?, &stick(), disk, wanted));
-    let disk = match checked {
-        Ok(disk) => disk,
+    let checked = check_stick_is_complete().and_then(|_| {
+        let tree = block_devices()?;
+        let disk = check(&tree, &stick(), disk, wanted)?;
+        let stays = whole_disks(&tree).any(|d| d["path"] == disk.as_str() && kind(d) == "inside");
+        Ok((disk, stays))
+    });
+    let (disk, stays) = match checked {
+        Ok(checked) => checked,
         Err(fail) => {
             PROGRESS.lock().unwrap().state = "idle";
             return Err(fail);
@@ -223,7 +242,7 @@ pub fn start(disk: &str, wanted: &str, language: &str, timezone: &str) -> Res<Va
     };
     let (language, timezone) = (language.to_owned(), timezone.to_owned());
     std::thread::spawn(move || {
-        let mut result = install(&disk, &language, &timezone);
+        let mut result = install(&disk, stays, &language, &timezone);
         // Not being able to let go of the disk after a good install would leave it half written.
         if let Err(fail) = run(&["umount", "-R", TARGET], 600) {
             let _ = run(&["umount", "-R", "-l", TARGET], 60);
@@ -254,7 +273,8 @@ fn part(disk: &str, number: u8) -> String {
     format!("{disk}{between}{number}")
 }
 
-fn install(disk: &str, language: &str, timezone: &str) -> Res<()> {
+/// [stays]: the disk is part of this computer. A stick or a card is carried to others.
+fn install(disk: &str, stays: bool, language: &str, timezone: &str) -> Res<()> {
     let (efi, root) = (part(disk, 2), part(disk, 3));
     partition(disk)?;
     run(&["udevadm", "settle"], 60)?;
@@ -280,7 +300,7 @@ fn install(disk: &str, language: &str, timezone: &str) -> Res<()> {
     let uuid = |device: &str| run(&["blkid", "-p", "-s", "UUID", "-o", "value", device], 20);
     let (efi_id, root_id) = (uuid(&efi)?, uuid(&root)?);
     let (efi_id, root_id) = (efi_id.trim(), root_id.trim());
-    let fstab = format!("UUID={root_id} / ext4 errors=remount-ro 0 1\nUUID={efi_id} /boot/efi vfat umask=0077 0 1\n");
+    let fstab = format!("UUID={root_id} / ext4 noatime,errors=remount-ro 0 1\nUUID={efi_id} /boot/efi vfat umask=0077 0 1\n");
     replace(&within("/etc/fstab"), &fstab, 0o644)?;
     let machine = fs::read_to_string("/proc/sys/kernel/random/uuid")?.replace('-', "");
     replace(&within("/etc/machine-id"), &machine, 0o444)?;
@@ -309,7 +329,8 @@ fn install(disk: &str, language: &str, timezone: &str) -> Res<()> {
         "--uefi-secure-boot",
         "--force-extra-removable",
     ];
-    let entry = Path::new("/sys/firmware/efi").exists() && grub(&uefi).is_ok();
+    // For a stick or a card there is none to store: this computer would look for it long after it is gone.
+    let entry = stays && Path::new("/sys/firmware/efi").exists() && grub(&uefi).is_ok();
     if !entry {
         grub(&[&uefi[..], &["--no-nvram"]].concat())?;
     }
@@ -417,6 +438,9 @@ mod tests {
         assert_eq!(contents(&tree["blockdevices"][2]), "");
         assert_eq!(name(&tree["blockdevices"][0]), "ATA Big");
         assert_eq!(name(&tree["blockdevices"][2]), "Disk");
+        assert_eq!(kind(&tree["blockdevices"][0]), "inside");
+        assert_eq!(kind(&json!({ "path": "/dev/sdb", "tran": "usb" })), "usb");
+        assert_eq!(kind(&json!({ "path": "/dev/mmcblk77", "tran": "mmc" })), "inside");
         assert_eq!((part("/dev/sda", 3), part("/dev/nvme0n1", 3)), ("/dev/sda3".into(), "/dev/nvme0n1p3".into()));
     }
 

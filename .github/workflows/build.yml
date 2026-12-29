@@ -11,7 +11,7 @@ permissions:
 
 env:
   # The Noctorium that comes with it. It updates itself later.
-  PLAYER: 0.80.0
+  PLAYER: 0.82.0
 
 jobs:
   build:

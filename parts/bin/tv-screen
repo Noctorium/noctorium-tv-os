@@ -14,11 +14,22 @@ case $size in
 esac
 address=$(cat $page)
 address="${address%%/\?*}/tv.html?${address#*\?}#system=$(cat $key)"
+# Signing in to a service, on that service's own page: noctorium-tv-system writes its address (system/src/signin.rs).
+# All of that browser is in a folder of its own, in memory, and is deleted afterwards.
+signin=$XDG_RUNTIME_DIR/noctorium-signin
+set --
+if [ -s /run/noctorium-tv/signin ] && [ ! -e "$signin/closed" ]; then
+    mkdir -p -m 700 "$signin"
+    export XDG_DATA_HOME="$signin/data" XDG_CACHE_HOME="$signin/cache"
+    address=$(cat /run/noctorium-tv/signin)
+    set -- --webprocess-failure=exit-ok --web-extensions-dir=/opt/noctorium-tv/current/signin "--cookie-jar=text:$signin/cookies"
+    trap 'touch "$signin/closed"' EXIT
+fi
 plain=$XDG_RUNTIME_DIR/noctorium-plain-screen
 if [ ! -e "$plain" ]; then
     started=$(date +%s)
     # "gles" draws on every card with 3D tried; the default shows nothing on some, VMware's for one.
-    cog --platform=drm --platform-params=renderer=gles --webprocess-failure=exit "$address"
+    cog --platform=drm --platform-params=renderer=gles --webprocess-failure=exit "$@" "$address"
     code=$?
     [ $code != 0 ] && [ $(($(date +%s) - started)) -lt 30 ] || exit $code
     # Without 3D it crashes at the first picture. Until the next start, the way that needs none.
@@ -27,4 +38,4 @@ if [ ! -e "$plain" ]; then
 fi
 # shortcut: always the screen's own size here, until somebody with such a card asks for another
 export WLR_RENDERER=pixman LIBSEAT_BACKEND=seatd
-exec cage -d -- cog --platform=wl --webprocess-failure=exit "$address"
+cage -d -- cog --platform=wl --webprocess-failure=exit "$@" "$address"

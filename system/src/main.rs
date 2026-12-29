@@ -1,9 +1,11 @@
 //! What the TV page of Noctorium TV OS may not do itself, for that page alone.
 
 mod cmd;
+mod firewall;
 mod install;
 mod network;
 mod player;
+mod signin;
 mod sound;
 mod system;
 mod update;
@@ -29,6 +31,10 @@ fn main() {
 fn serve() -> Res<()> {
     let server = Server::http("127.0.0.1:7301").map_err(|e| Fail(500, format!("Port 7301: {e}")))?;
     let key = Arc::new(new_key()?);
+    // The rules in /etc, which let nothing in at all, hold until these do.
+    if let Err(Fail(_, message)) = firewall::load() {
+        eprintln!("The firewall: {message}");
+    }
     std::thread::spawn(player::watch);
     for request in server.incoming_requests() {
         let key = key.clone();
@@ -131,6 +137,14 @@ fn route(method: &Method, path: &str, body: &Value) -> Res<Value> {
         (Method::Post, "/language") => system::set_language("", text("language")?).map(done),
         (Method::Post, "/timezone") => system::set_timezone("", text("timezone")?).map(done),
         (Method::Post, "/power") => system::power(text("action")?).map(done),
+        (Method::Get, "/firewall") => Ok(firewall::status()),
+        (Method::Post, "/firewall") => match body["phone"].as_bool() {
+            Some(on) => firewall::set_phone(on).map(done),
+            None => bad("“phone” is missing."),
+        },
+        (Method::Get, "/signin") => Ok(signin::status()),
+        (Method::Post, "/signin") => signin::start(text("service")?, body["url"].as_str()).map(done),
+        (Method::Post, "/signin/seen") => Ok(done(signin::seen())),
         (Method::Get, "/update") => Ok(update::status()),
         (Method::Post, "/update") => update::start(),
         (Method::Get, "/disks") => install::disks(),
