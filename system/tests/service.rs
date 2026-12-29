@@ -68,6 +68,15 @@ fn answers_only_the_page_with_the_key() {
     assert_eq!(post("/timezone", "{}").0, 400);
     assert_eq!(post("/power", r#"{"action":"explode"}"#).0, 400);
     assert_eq!(post("/nothing", "").0, 404);
+    assert_eq!(post("/firewall", r#"{"phone":"yes"}"#).0, 400);
+    assert_eq!(post("/signin", r#"{"service":"other","url":"file:///etc/shadow"}"#).0, 400);
+    assert!(ask("GET", "/signin", &[with_key], "").1.contains(r#""state":"none""#));
+    let firewall = || ask("GET", "/firewall", &[with_key], "").1;
+    assert!(firewall().contains(r#""on":true"#) && firewall().contains(r#""phone":false"#), "{}", firewall());
+    assert_eq!(post("/firewall", r#"{"phone":true}"#).0, 200);
+    assert!(firewall().contains(r#""phone":true"#));
+    assert_eq!(post("/firewall", r#"{"phone":false}"#).0, 200);
+    assert!(firewall().contains(r#""phone":false"#));
     assert_eq!(post("/language", r#"{"language":"ru"}"#).0, 200);
     assert_eq!(post("/timezone", r#"{"timezone":"Europe/Moscow"}"#).0, 200);
     let (_, text) = status(&[with_key]);

@@ -2,6 +2,8 @@
 # Noctorium itself, with the sound on this machine. The page's address, with its key, goes to a file for tv-screen.
 cd "$RUNTIME_DIRECTORY" || exit 1
 umask 077
+# Where the phone finds it, once the firewall lets it (system/src/firewall.rs).
+export NOCTORIUM_CONNECT_PORT=7302
 # It stops when its input closes, so it gets one that never ends.
 mkfifo input
 exec <>input

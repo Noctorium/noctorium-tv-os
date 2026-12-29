@@ -18,13 +18,14 @@ if [ ! -f "out/$archive" ]; then
 fi
 
 docker build -q -t noctorium-tv-system-test -f system/tests/Dockerfile system/tests
-docker run --rm -v "$PWD/system:/src:ro" -v "$PWD/work/target:/target" noctorium-tv-system-test
+docker run --rm --cap-add NET_ADMIN -v "$PWD/system:/src:ro" -v "$PWD/signin:/signin:ro" -v "$PWD/work/target:/target" noctorium-tv-system-test
 
 # What an update replaces: the services and the helper.
 rm -rf work/image && mkdir -p work/image/player && cp -r image/files image/pi image/setup.sh image/Dockerfile parts work/image/
 chmod 755 work/image/pi/usr/local/sbin/*
 install -m755 work/target/release/noctorium-tv-system work/image/parts/bin/
 chmod 755 work/image/parts/bin/*
+mkdir work/image/parts/signin && cp signin/signin.js work/target/release/signin.so work/image/parts/signin/
 tar -C work/image --transform "s/^parts/$name/" --owner=0 --group=0 -czf "out/$name-linux-$arch.tar.gz" parts
 tar -xzf "out/$archive" -C work/image/player --strip-components=1
 
