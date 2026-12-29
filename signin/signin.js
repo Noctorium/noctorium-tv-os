@@ -4,11 +4,16 @@
  */
 (() => {
   'use strict';
+  // A page within the page can be started twice.
+  if (globalThis.noctoriumHere) return;
+  globalThis.noctoriumHere = true;
+  // A page within the page, such as a question about cookies: it has the remote while it has the focus, and hands it back.
+  const whole = window === window.top;
   const russian = /^ru/i.test(navigator.language);
   const words = russian
     ? { hint: 'Стрелки — перемещение, OK — выбор, «Назад» — назад', leave: 'Вернуться в Noctorium', space: 'Пробел', done: 'Готово', clear: 'Стереть всё' }
     : { hint: 'Arrows move, OK chooses, Back goes back', leave: 'Back to Noctorium', space: 'Space', done: 'Done', clear: 'Clear' };
-  const OWN = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=option],[role=menuitem],[role=checkbox],[role=radio],[role=tab],[contenteditable=true]';
+  const OWN = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=option],[role=menuitem],[role=checkbox],[role=radio],[role=tab],[contenteditable=true],iframe';
   const PRESSED = `${OWN},[tabindex]:not([tabindex="-1"])`;
   const LETTERS = { small: ['1234567890', 'qwertyuiop', 'asdfghjkl@', 'zxcvbnm.-_'], large: ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL@', 'ZXCVBNM.-_'], signs: ['!"#$%&\'()*', '+,/:;<=>?[', ']\\^`{|}~@.', '€£§°№«»…·-'] };
 
@@ -20,6 +25,8 @@
   /** What the page itself had focused, to notice when it moves that. */
   let had = null;
   let leaving = 0;
+  /** Whether a key was pressed here yet. Until then the start moves along with what the page still brings in. */
+  let used = false;
   let page = 'small';
   let row = 1, column = 0;
   let typing = false;
@@ -34,18 +41,21 @@
   };
 
   function draw() {
-    if (bar?.isConnected || !document.documentElement) return;
+    if (host?.isConnected || !document.documentElement) return;
     host = make('div', 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647');
     const root = host.attachShadow({ mode: 'closed' });
     const font = 'font:500 1.55vw/1.3 Inter,"Noto Sans",sans-serif;';
     bar = make('div', `${font}position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:2vw;padding:.9vw 2vw;background:#16141f;color:#fff`);
-    leaveButton = make('div', 'padding:.6vw 1.6vw;border-radius:3vw;background:#2c2838;white-space:nowrap', words.leave);
+    if (whole) leaveButton = make('div', 'padding:.6vw 1.6vw;border-radius:3vw;background:#2c2838;white-space:nowrap', words.leave);
     // Where the password is going is always in sight.
-    bar.append(make('b', 'white-space:nowrap;color:#b79bff', location.host), make('span', 'flex:1;color:#b4afc4', words.hint), leaveButton);
+    if (whole) bar.append(make('b', 'white-space:nowrap;color:#b79bff', location.host), make('span', 'flex:1;color:#b4afc4', words.hint), leaveButton);
     ring = make('div', 'position:fixed;display:none;border:.28vw solid #9d7bff;border-radius:.7vw;box-shadow:0 0 0 .14vw #fff,0 0 1.4vw #9d7bff;pointer-events:none');
     keys = make('div', `${font}position:fixed;left:0;right:0;bottom:0;display:none;padding:1.4vw 0 1.6vw;background:#16141f;color:#fff;text-align:center`);
-    root.append(bar, ring, keys);
+    root.append(...(whole ? [bar] : []), ring, keys);
+    host.popover = 'manual';
     document.documentElement.append(host);
+    // Over all of the page, whatever number it gives its own boxes.
+    host.showPopover();
   }
 
   const rows = () => [...LETTERS[page].map((line) => [...line]), [page === 'small' ? 'ABC' : 'abc', '!?#', words.space, '⌫', words.clear, words.done]];
@@ -75,26 +85,37 @@
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.right < 0 || r.left > innerWidth) return false;
+    if (el.matches('iframe') && (r.width < 200 || r.height < 60)) return false;
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
     // What lies under something the page has put over it cannot be pressed.
     const over = el.getRootNode().elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !over || over === host || over.contains(el) || el.contains(over);
   }
+  /** What the page has put over its middle and keeps there: a question to answer first, said to be one or not. */
+  function covering() {
+    let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    while (el && getComputedStyle(el).position !== 'fixed') el = el.parentElement;
+    return el === host ? null : el;
+  }
+  const within = (box, el) => {
+    while (el && el !== box) el = el.parentNode ?? el.host;
+    return !!el;
+  };
   /** Without the boxes that only hold what can be pressed, and without a link within a button. */
   const pressable = () => {
     const all = inside(document).filter(seen);
     const real = all.filter((el) => el.matches(OWN) || !all.some((other) => other !== el && el.contains(other)));
     const single = real.filter((el) => !real.some((other) => other !== el && other.contains(el)));
     // A question over the page, such as the one about cookies, comes first.
-    const asked = [...document.querySelectorAll('[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]')].reverse();
-    for (const box of asked) {
-      const inIt = single.filter((el) => box.contains(el));
+    const asked = [...document.querySelectorAll('[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open]'), covering()].reverse();
+    for (const box of asked.filter(Boolean)) {
+      const inIt = single.filter((el) => within(box, el));
       if (inIt.length) return inIt;
     }
     return single;
   };
   const looks = (el) => /search/i.test(`${el.type} ${el.name} ${el.placeholder} ${el.role}`);
-  const first = (all) => all.find((el) => writes(el) && !looks(el)) ?? all.find((el) => el.matches('button,[role=button],input')) ?? all[0];
+  const first = (all) => all.find((el) => writes(el) && !looks(el)) ?? all.find((el) => el.matches('button,[role=button],input') && !looks(el)) ?? all[0];
   const writes = (el) => el.matches('textarea,[contenteditable=true]') || (el.matches('input') && !/^(checkbox|radio|submit|button|image|file|range|color|reset)$/.test(el.type));
 
   function go(el) {
@@ -106,10 +127,13 @@
     } else document.activeElement?.blur?.();
   }
 
+  /** Into a page within the page, also where it was left from. */
+  const enter = () => { at.blur(); at.focus(); };
+
   function move(way) {
     const from = (at?.isConnected ? at : null)?.getBoundingClientRect();
-    const all = [...pressable(), leaveButton];
-    if (!from || (!from.width && !from.height)) return go(all[0]);
+    const all = [...pressable(), leaveButton].filter(Boolean);
+    if (all.length && (!from || (!from.width && !from.height))) return go(all[0]);
     const across = way === 'left' || way === 'right';
     let best, least = Infinity;
     for (const el of all) {
@@ -123,6 +147,8 @@
       if (cost < least) [least, best] = [cost, el];
     }
     if (best) go(best);
+    else if (at?.matches?.('iframe')) enter();
+    else if (!whole && !across) { at = null; window.parent.focus(); }
   }
 
   function put(text) {
@@ -154,6 +180,7 @@
   function press() {
     if (at === leaveButton) return noctoriumLeave();
     if (!at?.isConnected) return move('down');
+    if (at.matches('iframe')) return enter();
     if (writes(at)) {
       if (byHand) return (onwards() ?? at).click();
       typing = true;
@@ -176,6 +203,7 @@
   const WAYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
   window.addEventListener('keydown', (e) => {
     draw();
+    used = true;
     const way = WAYS[e.key];
     let handled = true;
     if (typing && way) {
@@ -203,12 +231,16 @@
   }, true);
 
   setInterval(() => {
+    if (!whole && !document.hasFocus()) {
+      if (ring) ring.style.display = 'none';
+      return;
+    }
     draw();
     if (!bar) return;
     const now = document.activeElement;
     if (at?.isConnected && at !== leaveButton && !typing && !seen(at)) at = null;
-    // A site that puts its search box first, by itself, is not where to start.
-    if (now && !(at === null && looks(now)) && now !== document.body && now !== document.documentElement && at !== leaveButton) {
+    // A site that goes to its search box by itself is not followed there.
+    if (now && !looks(now) && now !== document.body && now !== document.documentElement && at !== leaveButton) {
       const deeper = now.shadowRoot?.activeElement ?? now;
       if (deeper !== had && deeper !== at) {
         // A page that opens a menu or a question puts the focus on the whole of it: on to the first thing in it.
@@ -219,14 +251,20 @@
       had = deeper;
     }
     // Somewhere to be from the start: the first box to type in, or the first button.
-    if (!at?.isConnected && document.readyState !== 'loading' && at !== leaveButton) {
+    if ((!used || !at?.isConnected) && document.readyState !== 'loading' && at !== leaveButton) {
       const all = pressable();
-      if (all.length) go(first(all));
+      if (all.length && first(all) !== at) go(first(all));
     }
     if (typing && !at?.isConnected) { typing = false; drawKeys(); }
+    // A question that has come up over what was being done.
+    const over = covering();
+    if (over && !typing && at !== leaveButton && !within(over, at)) {
+      const all = pressable();
+      if (all.length && !all.includes(at)) go(first(all));
+    }
     const r = at?.isConnected || at === leaveButton ? at.getBoundingClientRect() : null;
     // Noctorium's own page after a sign-in, which has nothing more to do.
-    if (location.hostname === '127.0.0.1' && document.readyState === 'complete' && !leaving) leaving = setTimeout(noctoriumLeave, 2500);
+    if (whole && location.hostname === '127.0.0.1' && document.readyState === 'complete' && !leaving) leaving = setTimeout(noctoriumLeave, 2500);
     ring.style.display = r && r.width ? 'block' : 'none';
     if (r) Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 4}px`, height: `${r.height + 4}px` });
   }, 120);

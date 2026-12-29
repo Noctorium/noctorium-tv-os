@@ -1,4 +1,4 @@
-/* Puts signin.js into every page of the sign-in browser, apart from the page's own scripts. */
+/* Puts signin.js into every page of the sign-in browser, and into the pages within them, apart from the page's own scripts. */
 #include <unistd.h>
 #include <wpe/webkit-web-process-extension.h>
 
@@ -9,7 +9,6 @@ static char *script;
 static void leave(void) { _exit(0); }
 
 static void ready(WebKitScriptWorld *in, WebKitWebPage *page, WebKitFrame *frame, gpointer data) {
-    if (!webkit_frame_is_main_frame(frame)) return;
     JSCContext *context = webkit_frame_get_js_context_for_script_world(frame, in);
     JSCValue *leaves = jsc_value_new_function(context, "leave", G_CALLBACK(leave), NULL, NULL, G_TYPE_NONE, 0);
     jsc_context_set_value(context, "noctoriumLeave", leaves);
