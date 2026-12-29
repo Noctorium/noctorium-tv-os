@@ -89,8 +89,11 @@ one() {
     # Signing in: another page takes the screen, in WebKit's sandbox and with the remote's script in it, which leaves by
     # itself once the page is one of this computer's own; then Noctorium's page is back.
     ask "$api/signin -d '{\"service\":\"spotify\",\"url\":\"http://127.0.0.1:7300/\"}'" > /dev/null
+    state=$(ask "$api/signin")
+    [[ $state == *waiting* ]] || { fail "the sign-in page did not start: $state"; return 1; }
     for _ in $(seq 40); do state=$(ask "$api/signin"); [[ $state == *waiting* ]] || break; sleep 2; done
-    [[ $state == *'"left"'* ]] || { shot signin; ask 'journalctl -b -u noctorium-tv-screen --no-pager | tail -30'; fail "the sign-in page did not come and go: $state"; return 1; }
+    # "none": left, and Noctorium's page, back again, has taken note already.
+    [[ $state == *'"left"'* || $state == *'"none"'* ]] || { shot signin; ask 'journalctl -b -u noctorium-tv-screen --no-pager | tail -30'; fail "the sign-in page did not come and go: $state"; return 1; }
     up || { shot back; fail "Noctorium did not come back after signing in"; return 1; }
     # YouTube's own page, for the picture: it needs the internet, so nothing hangs on it.
     ask "$api/signin -d '{\"service\":\"youtube\"}'" > /dev/null; sleep 40; shot signin
