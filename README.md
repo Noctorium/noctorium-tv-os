@@ -18,7 +18,7 @@ What happens at start: `noctorium-tv-player` runs `noctorium web --shell --compu
 With Docker, on Linux:
 
 ```
-./build.sh $(cat VERSION) 0.81.0 pc
+./build.sh $(cat VERSION) 0.82.0 pc
 ```
 
 The files end up in `out/`. The second number is the Noctorium that comes with it. `pi` instead of `pc` makes the one for a Raspberry Pi, on a 64-bit ARM machine.
